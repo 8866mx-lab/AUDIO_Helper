@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音频上传测试 - 语音助手后端</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 600px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .status.checking {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .status.online {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .status.offline {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .test-section {
+            margin: 30px 0;
+        }
+
+        .test-section h2 {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 24px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c0392b;
+        }
+
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #229954;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .recording-indicator {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 15px;
+            background: #fff3cd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .recording-indicator.active {
+            display: flex;
+        }
+
+        .recording-dot {
+            width: 12px;
+            height: 12px;
+            background: #e74c3c;
+            border-radius: 50%;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px dashed #ddd;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        input[type="file"]:hover {
+            border-color: #667eea;
+            background: #f8f9fa;
+        }
+
+        .result {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        .result.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .result.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .links {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #eee;
+        }
+
+        .links a {
+            display: inline-block;
+            margin-right: 15px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 500;
+            transition: color 0.3s ease;
+        }
+
+        .links a:hover {
+            color: #764ba2;
+        }
+
+        .file-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+        }
+
+        .file-item {
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            font-size: 13px;
+        }
+
+        .file-item strong {
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎙️ 音频上传测试</h1>
+        <p class="subtitle">语音助手后端服务测试页面</p>
+
+        <div id="status" class="status checking">
+            ⏳ 正在检查后端服务状态...
+        </div>
+
+        <div class="test-section">
+            <h2>🎤 方式1: 录制音频</h2>
+            <div class="recording-indicator" id="recordingIndicator">
+                <div class="recording-dot"></div>
+                <span>正在录音... 点击停止按钮结束录制</span>
+            </div>
+            <div class="button-group">
+                <button class="btn-primary" onclick="startRecording()" id="startBtn">开始录音</button>
+                <button class="btn-danger" onclick="stopRecording()" id="stopBtn" disabled>停止录音</button>
+            </div>
+        </div>
+
+        <div class="test-section">
+            <h2>📁 方式2: 上传音频文件</h2>
+            <input type="file" id="fileInput" accept="audio/*" onchange="uploadFile()">
+        </div>
+
+        <div class="test-section">
+            <h2>📋 已上传的文件</h2>
+            <button class="btn-success" onclick="loadFileList()">刷新文件列表</button>
+            <div class="file-list" id="fileList"></div>
+        </div>
+
+        <div id="result"></div>
+
+        <div class="links">
+            <a href="http://localhost:8000/docs" target="_blank">📖 API 文档</a>
+            <a href="http://localhost:8000" target="_blank">🔗 后端服务</a>
+            <a href="http://localhost:5173" target="_blank">🎨 前端页面</a>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8000';
+        let mediaRecorder;
+        let audioChunks = [];
+
+        async function checkServerStatus() {
+            const statusDiv = document.getElementById('status');
+            try {
+                const response = await fetch(`${API_BASE_URL}/`);
+                const data = await response.json();
+                statusDiv.className = 'status online';
+                statusDiv.innerHTML = `✅ 后端服务运行正常 - ${data.message}`;
+                await loadFileList();
+            } catch (error) {
+                statusDiv.className = 'status offline';
+                statusDiv.innerHTML = '❌ 无法连接到后端服务，请确保后端服务已启动 (python main.py)';
+            }
+        }
+
+        async function startRecording() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (event) => {
+                    audioChunks.push(event.data);
+                };
+
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    await uploadAudio(audioBlob, 'recording.webm');
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                document.getElementById('startBtn').disabled = true;
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('recordingIndicator').classList.add('active');
+                showResult('🎤 正在录音...', 'success');
+            } catch (error) {
+                showResult('❌ 无法访问麦克风: ' + error.message, 'error');
+            }
+        }
+
+        function stopRecording() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                document.getElementById('recordingIndicator').classList.remove('active');
+            }
+        }
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            await uploadAudio(file, file.name);
+            fileInput.value = '';
+        }
+
+        async function uploadAudio(audioBlob, filename) {
+            const formData = new FormData();
+            formData.append('file', audioBlob, filename);
+
+            try {
+                showResult('⏳ 正在上传音频文件...', 'success');
+                
+                const response = await fetch(`${API_BASE_URL}/api/upload-audio`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    const message = `✅ 上传成功！\n\n` +
+                        `文件名: ${result.data.filename}\n` +
+                        `原始文件名: ${result.data.original_filename}\n` +
+                        `文件大小: ${result.data.file_size}\n` +
+                        `文件类型: ${result.data.content_type}\n` +
+                        `保存路径: ${result.data.saved_path}\n` +
+                        `上传时间: ${new Date(result.data.upload_time).toLocaleString()}`;
+                    showResult(message, 'success');
+                    await loadFileList();
+                } else {
+                    showResult(`❌ 上传失败: ${result.message}`, 'error');
+                }
+            } catch (error) {
+                showResult(`❌ 上传失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadFileList() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/files`);
+                const result = await response.json();
+
+                const fileListDiv = document.getElementById('fileList');
+                if (result.success && result.files.length > 0) {
+                    fileListDiv.innerHTML = result.files.map(file => `
+                        <div class="file-item">
+                            <strong>${file.filename}</strong><br>
+                            大小: ${file.size} | 创建时间: ${new Date(file.created_time).toLocaleString()}
+                        </div>
+                    `).join('');
+                } else {
+                    fileListDiv.innerHTML = '<div class="file-item">暂无上传的文件</div>';
+                }
+            } catch (error) {
+                console.error('加载文件列表失败:', error);
+            }
+        }
+
+        function showResult(message, type) {
+            const resultDiv = document.getElementById('result');
+            resultDiv.className = `result ${type}`;
+            resultDiv.textContent = message;
+        }
+
+        checkServerStatus();
+    </script>
+</body>
+</html>
